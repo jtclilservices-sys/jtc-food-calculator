@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JTC Food — Order Calculator</title>
+<style>
+:root{--blue:#102b66;--gold:#d6ad45;--ink:#172033;--muted:#5b6475;--line:#dce2ec}
+*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+main{max-width:780px;margin:28px auto;padding:0 16px 32px}
+header{background:linear-gradient(135deg,#0b1e49,var(--blue));color:#fff;padding:26px 24px;border-radius:18px 18px 0 0;border-bottom:5px solid var(--gold)}
+header h1{margin:0 0 7px;font-size:28px}header p{margin:0;color:#e6ebf6;line-height:1.45}
+.panel{background:#fff;padding:22px 24px;border:1px solid var(--line);border-top:0}
+h2{font-size:19px;margin:0 0 14px;color:var(--blue)}
+label{display:block;font-weight:700;margin:12px 0 7px}
+select,input{width:100%;padding:12px;border:1px solid #bfc9d8;border-radius:9px;font-size:16px;background:#fff;color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 120px;gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0}
+.muted,.note{color:var(--muted);font-size:14px;line-height:1.5}
+button{border:0;background:var(--blue);color:#fff;font-size:15px;font-weight:700;padding:12px 16px;border-radius:9px;cursor:pointer;margin-top:12px}
+button:hover{background:#193d87}.secondary{background:#687386}.remove{background:#9d2d36;padding:7px 10px;margin:0}
+.totalbox{background:#f8f5eb;border:1px solid #e7d59e;border-radius:14px;padding:18px;margin-top:20px}
+.line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #e8e1cf}
+.line:last-child{border-bottom:0}.grand{font-size:24px;font-weight:800;color:var(--blue);border-top:1px solid #d9c78f;margin-top:10px;padding-top:14px}
+.itemtitle{font-weight:700}.small{font-size:13px;color:var(--muted)}
+footer{background:#fff;border:1px solid var(--line);border-top:0;padding:0 24px 22px;border-radius:0 0 18px 18px}
+@media(max-width:520px){header h1{font-size:23px}.panel{padding:18px}.grid{grid-template-columns:1fr 95px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>JTC Food Order Calculator</h1><p>Build your order and see your estimated food total.</p></header>
+<section class="panel">
+<h2>1. Choose a menu item</h2>
+<div class="grid">
+<div><label for="menu">Menu item</label>
+<select id="menu">
+<option value="wings6">Crispy Wings — 6 pieces ($9)</option>
+<option value="wings10">Crispy Wings — 10 pieces ($14)</option>
+<option value="burger1">Smash Burger — Single ($9)</option>
+<option value="burger2">Smash Burger — Double ($11)</option>
+<option value="tacos">Street Tacos — 3 tacos ($10)</option>
+<option value="fries">Fries ($4)</option>
+<option value="corn">Street Corn ($4)</option>
+<option value="slaw">Coleslaw ($3)</option>
+<option value="toast">Garlic Texas Toast ($3)</option>
+<option value="soda">Soda / Water ($2)</option>
+</select></div>
+<div><label for="qty">Quantity</label><input id="qty" type="number" min="1" max="50" value="1"></div>
+</div>
+<div id="flavorWrap"><label for="flavor">Wing flavor</label>
+<select id="flavor">
+<option>Shark Plain</option><option>Naya Honey BBQ</option><option>Mari Hot Lemon Pepper</option><option>Nanah Lemon Pepper</option><option>JTC Original Hot</option>
+</select></div>
+<div id="drinkWrap" hidden><label for="drink">Drink choice</label><select id="drink"><option>Dr Pepper</option><option>Coca-Cola</option><option>Sprite</option><option>Fanta Orange</option><option>Fanta Pineapple</option><option>Water</option></select></div>
+<div class="card" id="mealCard">
+<label style="display:flex;align-items:center;gap:10px;margin:0"><input id="meal" type="checkbox" style="width:18px;height:18px"> Upgrade this entree to a meal (+$4)</label>
+<p class="muted">Includes one side and one drink. Choose them below when the meal upgrade is selected.</p>
+<div id="mealChoices" hidden>
+<label for="side">Choose one included side</label>
+<select id="side"><option>Fries</option><option>Street Corn</option><option>Coleslaw</option><option>Garlic Texas Toast</option></select>
+<label for="mealDrink">Choose one included drink</label>
+<select id="mealDrink"><option>Dr Pepper</option><option>Coca-Cola</option><option>Sprite</option><option>Fanta Orange</option><option>Fanta Pineapple</option><option>Water</option></select>
+</div>
+</div>
+<button id="add">Add item to order</button>
+<h2 style="margin-top:28px">2. Your order</h2>
+<div id="cart"><p class="muted">Your order is empty. Add a menu item to begin.</p></div>
+<div class="totalbox" aria-live="polite">
+<h2>Estimated food total</h2>
+<div class="line grand"><span>Total</span><span id="total">$0.00</span></div>
+<p class="note">This is an estimate based on the menu prices shown. Confirm availability and your final order total with JTC Food before payment. Delivery fees, if any, are not included.</p>
+</div>
+<button class="secondary" id="clear">Clear order</button>
+</section>
+<footer><p class="note"><strong>JTC Food</strong><br>Thank you for your support!</p></footer>
+</main>
+<script>
+const menu=document.getElementById('menu'),qty=document.getElementById('qty'),flavorWrap=document.getElementById('flavorWrap'),drinkWrap=document.getElementById('drinkWrap'),meal=document.getElementById('meal'),mealChoices=document.getElementById('mealChoices');
+const prices={wings6:9,wings10:14,burger1:9,burger2:11,tacos:10,fries:4,corn:4,slaw:3,toast:3,soda:2};
+const labels={wings6:'Crispy Wings — 6 pieces',wings10:'Crispy Wings — 10 pieces',burger1:'Smash Burger — Single',burger2:'Smash Burger — Double',tacos:'Street Tacos — 3 tacos',fries:'Fries',corn:'Street Corn',slaw:'Coleslaw',toast:'Garlic Texas Toast',soda:'Soda / Water'};
+const entree=k=>['wings6','wings10','burger1','burger2','tacos'].includes(k);
+let cart=[];
+function updateControls(){const k=menu.value;flavorWrap.hidden=!(k==='wings6'||k==='wings10');drinkWrap.hidden=k!=='soda';document.getElementById('mealCard').hidden=!entree(k);mealChoices.hidden=!meal.checked||!entree(k)}
+menu.addEventListener('change',()=>{meal.checked=false;updateControls()});meal.addEventListener('change',updateControls);
+function money(n){return n.toLocaleString('en-US',{style:'currency',currency:'USD'})}
+document.getElementById('add').addEventListener('click',()=>{
+ const k=menu.value,n=Math.max(1,Math.min(50,parseInt(qty.value||'1',10)));
+ const upgrade=entree(k)&&meal.checked;
+ let detail='';
+ if(k==='wings6'||k==='wings10')detail=' · '+document.getElementById('flavor').value;
+ if(k==='soda')detail=' · '+document.getElementById('drink').value;
+ if(upgrade)detail+=' · Meal: '+document.getElementById('side').value+' + '+document.getElementById('mealDrink').value;
+ cart.push({key:k,label:labels[k]+detail,qty:n,unit:prices[k]+(upgrade?4:0)});
+ render();
+});
+function render(){
+ const root=document.getElementById('cart');
+ if(!cart.length){root.innerHTML='<p class="muted">Your order is empty. Add a menu item to begin.</p>';document.getElementById('total').textContent=money(0);return}
+ root.innerHTML='';
+ cart.forEach((it,i)=>{const row=document.createElement('div');row.className='card';row.innerHTML=`<div class="line"><div><div class="itemtitle">${it.qty} × ${it.label}</div><div class="small">${money(it.unit)} each</div></div><strong>${money(it.qty*it.unit)}</strong><button class="remove" data-index="${i}" aria-label="Remove item">Remove</button></div>`;root.appendChild(row)});
+ root.querySelectorAll('button[data-index]').forEach(b=>b.addEventListener('click',()=>{cart.splice(Number(b.dataset.index),1);render()}));
+ document.getElementById('total').textContent=money(cart.reduce((s,it)=>s+it.qty*it.unit,0));
+}
+document.getElementById('clear').addEventListener('click',()=>{cart=[];render()});
+updateControls();render();
+</script>
+</body>
+</html>
